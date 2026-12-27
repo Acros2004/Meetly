@@ -17,6 +17,10 @@ const useMeetingSummary = () => {
     [],
   );
 
+  const resetError = () => {
+    setError("");
+  }
+
   const reset = () => {
     setNotes(null);
     setError("");
@@ -51,7 +55,7 @@ const useMeetingSummary = () => {
     }
   };
 
-  return { notes, loading, error, submit, reset };
+  return { notes, loading, error, submit, reset, resetError };
 };
 
 export default useMeetingSummary;

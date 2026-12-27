@@ -8,7 +8,7 @@ import MeetingIntro from "../MeetingIntro/MeetingIntro";
 import MeetingEditor from "../MeetingEditor/MeetingEditor";
 
 const Workspace = () => {
-  const { notes, loading, error, submit, reset } = useMeetingSummary();
+  const { notes, loading, error, submit, resetError } = useMeetingSummary();
 
   return (
     <div className={styles.container}>
@@ -22,7 +22,7 @@ const Workspace = () => {
             loading={loading}
             requestError={error}
             onSubmit={submit}
-            onEdit={reset}
+            onEdit={resetError}
           />
 
           <ResultPanel notes={notes} loading={loading} />
