@@ -2,11 +2,22 @@ import { CalendarDays, ChevronDown, UserRound } from "lucide-react";
 import { styles } from "./taskCard.styles";
 import type { Task } from "@/src/shared/types/meeting.types";
 
-const TaskCard = ({ task }: { task: Task }) => {
+type TaskCardProps = {
+  task: Task;
+  checked: boolean;
+  onToggle: () => void;
+};
+
+const TaskCard = ({ task, checked, onToggle }: TaskCardProps) => {
   return (
     <div className={styles.card}>
       <label className={styles.label}>
-        <input className={styles.checkbox} type="checkbox" />
+        <input
+          className={styles.checkbox}
+          type="checkbox"
+          checked={checked}
+          onChange={onToggle}
+        />
         <b className={styles.action}>{task.action}</b>
       </label>
 

@@ -14,4 +14,6 @@ export const styles = {
     "flex items-center justify-between gap-2 px-2.5 py-3 text-[0.81rem] text-muted compact:px-4 compact:pb-3.5",
   counterExceeded: "text-danger",
   error: "-mt-1.5 mb-3 text-sm text-danger",
+  fileButton:
+    "min-h-8 shrink-0 gap-1.5 rounded-lg px-1.5 text-brand hover:bg-soft disabled:opacity-60",
 };

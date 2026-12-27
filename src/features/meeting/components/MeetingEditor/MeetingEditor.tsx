@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
-import { AlignLeft, Trash2 } from "lucide-react";
+import { ChangeEvent, useRef, useState } from "react";
+import { AlignLeft, Paperclip, Trash2 } from "lucide-react";
 import { styles } from "./meetingEditor.styles";
 import SubmitButton from "@/src/components/ui/SubmitButton/SubmitButton";
 import ExampleMenu from "../ExampleMenu/ExampleMenu";
 import { LIMIT } from "@/src/shared/constants/meeting.constants";
 import { validateMeeting } from "@/src/shared/utils/validateMeeting";
+import { FILE_TYPES, readMeetingFile } from "../../../../shared/utils/meetingFiles";
 
 const sizes = new Intl.NumberFormat("ru-RU");
 
@@ -23,10 +24,15 @@ const MeetingEditor = ({
 }: MeetingEditorProps) => {
   const [text, setText] = useState("");
   const [inputError, setInputError] = useState("");
-  const error = inputError || requestError;
+  const [fileError, setFileError] = useState("");
+  const [reading, setReading] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const busy = loading || reading;
+  const error = fileError || inputError || requestError;
   const input = useRef<HTMLTextAreaElement>(null);
 
   const change = (value: string) => {
+    setFileError("");
     setText(value);
     setInputError(value.length > LIMIT ? validateMeeting(value) : "");
     onEdit();
@@ -46,7 +52,26 @@ const MeetingEditor = ({
     input.current?.focus();
   };
 
+  const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file || busy) return;
+
+    setReading(true);
+    setFileError("");
+    try {
+      const value = await readMeetingFile(file);
+      if (value !== text) replace(value);
+    } catch (error) {
+      setFileError(error instanceof Error ? error.message : "Ошибка чтения файла.");
+    } finally {
+      setReading(false);
+    }
+  };
+
   const submit = () => {
+    if (busy) return;
+    setFileError("");
     const message = validateMeeting(text);
     setInputError(message);
 
@@ -72,14 +97,14 @@ const MeetingEditor = ({
               className={styles.clearButton}
               aria-label="Очистить"
               title="Очистить"
-              disabled={loading}
+              disabled={busy}
               onClick={() => replace("")}
             >
               <Trash2 />
             </button>
           )}
 
-          <ExampleMenu disabled={loading} onSelect={replace} />
+          <ExampleMenu disabled={busy} onSelect={replace} />
         </div>
       </div>
 
@@ -89,7 +114,7 @@ const MeetingEditor = ({
           aria-labelledby="input-title"
           ref={input}
           value={text}
-          readOnly={loading}
+          readOnly={busy}
           aria-invalid={Boolean(inputError)}
           aria-describedby={error ? "meeting-error" : "meeting-hint"}
           onChange={(e) => change(e.target.value)}
@@ -97,6 +122,25 @@ const MeetingEditor = ({
         />
 
         <div className={styles.footer}>
+          <input
+            ref={picker}
+            type="file"
+            accept={FILE_TYPES.join(",")}
+            onChange={importFile}
+            disabled={busy}
+            hidden
+          />
+          <button
+            type="button"
+            className={styles.fileButton}
+            title="Выбрать файл .txt или .md в UTF-8"
+            disabled={busy}
+            onClick={() => picker.current?.click()}
+          >
+            <Paperclip size={16} aria-hidden="true" />
+            {reading && "Чтение…"}
+            {!reading && "Из файла"}
+          </button>
           <span className={text.length > LIMIT ? styles.counterExceeded : ""}>
             {sizes.format(text.length)} / {sizes.format(LIMIT)}
           </span>
@@ -110,7 +154,8 @@ const MeetingEditor = ({
       )}
 
       <SubmitButton
-        loading={loading}
+        loading={busy}
+        loadingText={reading ? "Читаем файл…" : undefined}
         retry={Boolean(requestError && !inputError)}
         onClick={submit}
       />

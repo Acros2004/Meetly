@@ -1,24 +1,42 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, ListChecks } from "lucide-react";
+import { Check, Copy, Download, ListChecks } from "lucide-react";
 import { styles } from "./results.styles";
 import { Notes } from "@/src/shared/types/meeting.types";
-import { formatMeeting } from "@/src/shared/utils/formatMeeting";
 import TaskCard from "../TaskCard/TaskCard";
+import { downloadMeeting } from "../../../../shared/utils/meetingFiles";
+import { formatMeeting } from "@/src/shared/utils/formatMeeting";
 
 const Results = ({ notes }: { notes: Notes }) => {
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+  const [completed, setCompleted] = useState(() => notes.tasks.map(() => false));
+  const [status, setStatus] = useState("");
+  const toggle = (index: number) => {
+    setCompleted((prev) => prev.map((done, i) => (i === index ? !done : done)));
+  };
+
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  const notify = (message: string) => {
+    clearTimeout(timer.current);
+    setStatus(message);
+    timer.current = setTimeout(() => setStatus(""), 3000);
+  };
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(formatMeeting(notes));
-      setStatus("success");
+      notify("Скопировано");
     } catch {
-      setStatus("error");
+      notify("Нет доступа к буферу.");
     }
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setStatus("idle"), 3000);
+  };
+
+  const download = () => {
+    try {
+      downloadMeeting(notes, completed);
+    } catch {
+      notify("Не удалось скачать файл. Попробуйте скопировать итоги.");
+    }
   };
 
   return (
@@ -31,21 +49,32 @@ const Results = ({ notes }: { notes: Notes }) => {
 
         <div className={styles.actions}>
           <button
+            type="button"
+            className={styles.downloadButton}
+            title="Скачать итоги в .txt"
+            aria-label="Скачать итоги в .txt"
+            onClick={download}
+          >
+            <Download size={17} aria-hidden="true" />
+            <span className={styles.downloadLabel}>Скачать</span>
+          </button>
+          <button
+            type="button"
             className={styles.copyButton}
             title="Скопировать"
             aria-label="Скопировать итоги"
             onClick={copy}
           >
-            {status === "success" ? <Check /> : <Copy />}
+            {status === "Скопировано" && <Check />}
+            {status !== "Скопировано" && <Copy />}
           </button>
         </div>
       </div>
 
       <div className={styles.container}>
-        {status !== "idle" && (
+        {status && (
           <div role="status" className={styles.status}>
-            {status === "success" && "Скопировано"}
-            {status === "error" && "Нет доступа к буферу."}
+            {status}
           </div>
         )}
 
@@ -59,8 +88,13 @@ const Results = ({ notes }: { notes: Notes }) => {
 
         {!notes.tasks.length && <p>На встрече не обсуждали задачи.</p>}
 
-        {notes.tasks.map((t, i) => (
-          <TaskCard key={i} task={t} />
+        {notes.tasks.map((task, index) => (
+          <TaskCard
+            key={index}
+            task={task}
+            checked={completed[index]}
+            onToggle={() => toggle(index)}
+          />
         ))}
       </div>
     </>

@@ -10,4 +10,7 @@ export const styles = {
   sectionTitle: "text-[1.06rem] font-bold tracking-tight",
   taskCount:
     "ml-1 inline-block min-w-6 rounded-lg bg-soft text-center text-sm text-brand",
+  downloadButton:
+    "h-9 gap-1.5 rounded-[10px] bg-soft px-2.5 text-brand hover:bg-brand/15",
+  downloadLabel: "hidden min-[360px]:inline",
 };
